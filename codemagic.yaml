@@ -28,3 +28,28 @@ workflows:
           ditto -c -k --sequesterRsrc --keepParent Payload dist/DouTV-0.2.49-unsigned.ipa
     artifacts:
       - src/dist/DouTV-0.2.49-unsigned.ipa
+  vibefy-tvos:
+    name: Build Vibefy unsigned tvOS IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    scripts:
+      - name: Clone upstream Vibefy
+        script: |
+          git clone --depth 1 https://github.com/ZhangDo/NeteaseTVDemo.git src
+      - name: Build unsigned tvOS app
+        script: |
+          cd "$CM_BUILD_DIR/src"
+          xcodebuild -project NeteaseTVDemo.xcodeproj -scheme NeteaseTVDemo -configuration Release \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath "$PWD/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package unsigned IPA
+        script: |
+          cd "$CM_BUILD_DIR/src"
+          APP=$(find "$PWD/DerivedData/Build/Products/Release-appletvos" -maxdepth 1 -name '*.app' | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload dist
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/Vibefy-unsigned.ipa
+    artifacts:
+      - src/dist/Vibefy-unsigned.ipa
