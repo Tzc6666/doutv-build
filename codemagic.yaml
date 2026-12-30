@@ -36,6 +36,9 @@ workflows:
       - name: Clone upstream Vibefy
         script: |
           git clone --depth 1 https://github.com/ZhangDo/NeteaseTVDemo.git src
+      - name: Download Metal toolchain
+        script: |
+          sudo xcodebuild -downloadComponent MetalToolchain || xcodebuild -downloadComponent MetalToolchain
       - name: Build unsigned tvOS app
         script: |
           cd "$CM_BUILD_DIR/src"
