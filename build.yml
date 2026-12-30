@@ -1,0 +1,52 @@
+name: Build DouTV IPA
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout upstream DouTV source
+        uses: actions/checkout@v5
+        with:
+          repository: qitiandashengsunwukong/DouTV
+          ref: main
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "26.3"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate tvOS project
+        run: xcodegen generate --spec project-tv.yml
+
+      - name: Build Release tvOS app
+        run: |
+          xcodebuild \
+            -project DouTV.xcodeproj \
+            -scheme DouTV \
+            -configuration Release \
+            -destination 'generic/platform=tvOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: |
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release-appletvos/DouTV.app"
+          test -d "$APP"
+          mkdir -p Payload dist
+          cp -R "$APP" Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload dist/DouTV-0.2.49-unsigned.ipa
+          (cd dist && shasum -a 256 DouTV-0.2.49-unsigned.ipa > SHA256SUMS.txt)
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: DouTV-0.2.49-unsigned
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 30
